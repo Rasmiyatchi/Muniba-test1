@@ -1,0 +1,5 @@
+{
+  "name": "Remix: ArthroVision AI",
+  "description": "Clinical decision-support platform that predicts the progression of hand deformities in rheumatoid arthritis patients using computer vision and machine learning.",
+  "requestFramePermissions": []
+}

@@ -1,0 +1,96 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: arthrovision-ai-backend
+  labels:
+    app: arthrovision-ai-backend
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: arthrovision-ai-backend
+  template:
+    metadata:
+      labels:
+        app: arthrovision-ai-backend
+    spec:
+      containers:
+      - name: arthrovision-ai-backend
+        image: arthrovision/backend:v1.0.0
+        ports:
+        - containerPort: 8000
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: arthrovision-secrets
+              key: database-url
+        - name: AWS_ACCESS_KEY_ID
+          valueFrom:
+            secretKeyRef:
+              name: arthrovision-secrets
+              key: aws-access-key
+        - name: AWS_SECRET_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              name: arthrovision-secrets
+              key: aws-secret-key
+        resources:
+          requests:
+            memory: "4Gi"
+            cpu: "2"
+          limits:
+            memory: "8Gi"
+            cpu: "4"
+            nvidia.com/gpu: 1 # Request GPU for AI inference
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: arthrovision-ai-backend-service
+spec:
+  selector:
+    app: arthrovision-ai-backend
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8000
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: arthrovision-frontend
+  labels:
+    app: arthrovision-frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: arthrovision-frontend
+  template:
+    metadata:
+      labels:
+        app: arthrovision-frontend
+    spec:
+      containers:
+      - name: arthrovision-frontend
+        image: arthrovision/frontend:v1.0.0
+        ports:
+        - containerPort: 3000
+        env:
+        - name: API_URL
+          value: "http://arthrovision-ai-backend-service"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: arthrovision-frontend-service
+spec:
+  selector:
+    app: arthrovision-frontend
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 3000
+  type: LoadBalancer
